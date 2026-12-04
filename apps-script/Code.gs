@@ -1,5 +1,6 @@
 /**
  * Google Apps Script Web App for Gettin' Swol With The Bois
+ * UPDATED: Added idempotent operations to prevent duplicates
  * 
  * This script provides a simple JSON API for reading and writing workout data
  * to a Google Sheet shared by all users.
@@ -42,19 +43,19 @@ function doPost(e) {
     for (const change of changes) {
       switch (change.type) {
         case 'addSet':
-          addSet(change.data);
+          upsertSet(change.data);
           break;
         case 'updateSet':
-          updateSet(change.data);
+          upsertSet(change.data);
           break;
         case 'deleteSet':
           deleteSet(change.data.id);
           break;
         case 'addChallenge':
-          addChallenge(change.data);
+          upsertChallenge(change.data);
           break;
         case 'updateChallenge':
-          updateChallenge(change.data);
+          upsertChallenge(change.data);
           break;
         case 'deleteChallenge':
           deleteChallenge(change.data.id);
@@ -106,33 +107,19 @@ function getAllSets() {
   return sets;
 }
 
-function addSet(set) {
+function upsertSet(set) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('sets');
   if (!sheet) {
     initializeSheetsStructure();
-    return addSet(set);
+    return upsertSet(set);
   }
   
-  sheet.appendRow([
-    set.id,
-    set.person,
-    set.date,
-    set.sessionName,
-    set.exercise,
-    set.kg,
-    set.reps,
-    set.createdAt,
-    set.updatedAt,
-  ]);
-}
-
-function updateSet(set) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('sets');
-  if (!sheet) return;
-  
   const data = sheet.getDataRange().getValues();
+  
+  // Check if set with this id already exists
   for (let i = 1; i < data.length; i++) {
     if (data[i][0] === set.id) {
+      // Update existing row
       sheet.getRange(i + 1, 1, 1, 9).setValues([[
         set.id,
         set.person,
@@ -147,6 +134,19 @@ function updateSet(set) {
       return;
     }
   }
+  
+  // Insert new row if not found
+  sheet.appendRow([
+    set.id,
+    set.person,
+    set.date,
+    set.sessionName,
+    set.exercise,
+    set.kg,
+    set.reps,
+    set.createdAt,
+    set.updatedAt,
+  ]);
 }
 
 function deleteSet(id) {
@@ -194,32 +194,19 @@ function getAllChallenges() {
   return challenges;
 }
 
-function addChallenge(challenge) {
+function upsertChallenge(challenge) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('challenges');
   if (!sheet) {
     initializeSheetsStructure();
-    return addChallenge(challenge);
+    return upsertChallenge(challenge);
   }
   
-  sheet.appendRow([
-    challenge.id,
-    challenge.name,
-    challenge.metric,
-    challenge.exerciseName || '',
-    challenge.startDate,
-    challenge.endDate,
-    JSON.stringify(challenge.participants),
-    challenge.createdAt,
-  ]);
-}
-
-function updateChallenge(challenge) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('challenges');
-  if (!sheet) return;
-  
   const data = sheet.getDataRange().getValues();
+  
+  // Check if challenge with this id already exists
   for (let i = 1; i < data.length; i++) {
     if (data[i][0] === challenge.id) {
+      // Update existing row
       sheet.getRange(i + 1, 1, 1, 8).setValues([[
         challenge.id,
         challenge.name,
@@ -233,6 +220,18 @@ function updateChallenge(challenge) {
       return;
     }
   }
+  
+  // Insert new row if not found
+  sheet.appendRow([
+    challenge.id,
+    challenge.name,
+    challenge.metric,
+    challenge.exerciseName || '',
+    challenge.startDate,
+    challenge.endDate,
+    JSON.stringify(challenge.participants),
+    challenge.createdAt,
+  ]);
 }
 
 function deleteChallenge(id) {

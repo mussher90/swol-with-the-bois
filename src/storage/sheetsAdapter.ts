@@ -14,6 +14,8 @@ export class GoogleSheetsAdapter implements StorageAdapter {
   private pendingChanges: PendingChange[] = [];
   private readonly CACHE_DURATION = 30000; // 30 seconds
   private readonly PENDING_KEY = 'swol-pending-changes';
+  private syncInProgress: Promise<void> | null = null;
+  private syncAgain = false;
 
   constructor(apiEndpoint: string) {
     this.apiEndpoint = apiEndpoint;
@@ -46,9 +48,21 @@ export class GoogleSheetsAdapter implements StorageAdapter {
       throw new Error(`Failed to fetch from sheet: ${response.statusText}`);
     }
     const data = await response.json();
+    
+    // Deduplicate by id (defensive - in case sheet has duplicates)
+    const setsMap = new Map<string, WorkoutSet>();
+    for (const set of data.sets || []) {
+      setsMap.set(set.id, set);
+    }
+    
+    const challengesMap = new Map<string, Challenge>();
+    for (const challenge of data.challenges || []) {
+      challengesMap.set(challenge.id, challenge);
+    }
+    
     return {
-      sets: data.sets || [],
-      challenges: data.challenges || [],
+      sets: Array.from(setsMap.values()),
+      challenges: Array.from(challengesMap.values()),
     };
   }
 
@@ -191,22 +205,52 @@ export class GoogleSheetsAdapter implements StorageAdapter {
   }
 
   async sync(): Promise<void> {
+    // If sync is already in progress, mark that we need to sync again and wait
+    if (this.syncInProgress) {
+      this.syncAgain = true;
+      await this.syncInProgress;
+      return;
+    }
+
     if (this.pendingChanges.length === 0) return;
+
+    // Start sync and store the promise
+    this.syncInProgress = this.doSync();
+    
+    try {
+      await this.syncInProgress;
+    } finally {
+      this.syncInProgress = null;
+      
+      // If new changes arrived during sync, sync again
+      if (this.syncAgain && this.pendingChanges.length > 0) {
+        this.syncAgain = false;
+        return this.sync();
+      }
+    }
+  }
+
+  private async doSync(): Promise<void> {
+    if (this.pendingChanges.length === 0) return;
+
+    // Snapshot the batch being sent
+    const changesToSend = [...this.pendingChanges];
+    const changeIds = new Set(changesToSend.map(c => c.id));
 
     try {
       // Use text/plain to avoid CORS preflight - Google Apps Script doesn't handle OPTIONS
       const response = await fetch(this.apiEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ changes: this.pendingChanges }),
+        body: JSON.stringify({ changes: changesToSend }),
       });
 
       if (!response.ok) {
         throw new Error(`Sync failed: ${response.statusText}`);
       }
 
-      // Clear pending changes on success
-      this.pendingChanges = [];
+      // Only remove the changes that were successfully sent
+      this.pendingChanges = this.pendingChanges.filter(c => !changeIds.has(c.id));
       this.savePendingChanges();
 
       // Invalidate cache to force refresh
