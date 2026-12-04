@@ -194,9 +194,10 @@ export class GoogleSheetsAdapter implements StorageAdapter {
     if (this.pendingChanges.length === 0) return;
 
     try {
+      // Use text/plain to avoid CORS preflight - Google Apps Script doesn't handle OPTIONS
       const response = await fetch(this.apiEndpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ changes: this.pendingChanges }),
       });
 
