@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { getMonthCalendar, getMonthName, getTodayStr } from '../utils/calendar';
 import { getStorage } from '../storage';
-import { calculateVolume, groupSetsByDate, groupSetsBySession } from '../utils/calculations';
-import type { WorkoutSet, WorkoutSession } from '../types';
+import { calculateWorkoutVolume } from '../utils/calculations';
+import type { Workout } from '../types';
 import './CalendarView.css';
 
 interface CalendarViewProps {
@@ -12,7 +12,7 @@ interface CalendarViewProps {
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser, onDayClick }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [sets, setSets] = useState<WorkoutSet[]>([]);
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loading, setLoading] = useState(true);
 
   const year = currentDate.getFullYear();
@@ -27,10 +27,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser, onDayCl
   const loadData = async () => {
     try {
       const storage = getStorage();
-      const allSets = await storage.getAllSets();
-      setSets(allSets);
+      const allWorkouts = await storage.getAllWorkouts();
+      setWorkouts(allWorkouts);
     } catch (error) {
-      console.error('Failed to load sets:', error);
+      console.error('Failed to load workouts:', error);
     } finally {
       setLoading(false);
     }
@@ -48,37 +48,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser, onDayCl
     setCurrentDate(new Date());
   };
 
-  const userSetsThisMonth = sets.filter(set => {
-    if (set.person !== currentUser) return false;
-    const setDate = new Date(set.date);
-    return setDate.getFullYear() === year && setDate.getMonth() === month;
+  const userWorkoutsThisMonth = workouts.filter(workout => {
+    if (workout.person !== currentUser) return false;
+    const workoutDate = new Date(workout.date);
+    return workoutDate.getFullYear() === year && workoutDate.getMonth() === month;
   });
 
+  const totalSets = userWorkoutsThisMonth.reduce((sum, w) => {
+    return sum + w.workout.reduce((s, ex) => s + ex.sets.length, 0);
+  }, 0);
+
   const monthStats = {
-    totalSets: userSetsThisMonth.length,
-    totalVolume: calculateVolume(userSetsThisMonth),
-    sessionCount: new Set(userSetsThisMonth.map(s => `${s.date}-${s.sessionName}`)).size,
+    totalSets,
+    totalVolume: userWorkoutsThisMonth.reduce((sum, w) => sum + calculateWorkoutVolume(w), 0),
+    sessionCount: userWorkoutsThisMonth.length,
   };
 
-  const setsByDate = groupSetsByDate(sets.filter(s => s.person === currentUser));
-  const daysWithWorkouts = new Set(Array.from(setsByDate.keys()));
+  const userWorkouts = workouts.filter(w => w.person === currentUser);
+  const daysWithWorkouts = new Set(userWorkouts.map(w => w.date));
 
-  const recentSessions: WorkoutSession[] = [];
-  const sessionMap = groupSetsBySession(
-    sets
-      .filter(s => s.person === currentUser)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-  );
-  
-  for (const [, sessionSets] of Array.from(sessionMap.entries()).slice(0, 5)) {
-    if (sessionSets.length > 0) {
-      recentSessions.push({
-        date: sessionSets[0].date,
-        name: sessionSets[0].sessionName,
-        sets: sessionSets,
-      });
-    }
-  }
+  const recentWorkouts = [...userWorkouts]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5);
 
   if (loading) {
     return (
@@ -160,25 +151,29 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser, onDayCl
         </div>
       </div>
 
-      {recentSessions.length > 0 && (
+      {recentWorkouts.length > 0 && (
         <div className="recent-sessions">
-          <h3 className="recent-title">Recent Sessions</h3>
+          <h3 className="recent-title">Recent Workouts</h3>
           <div className="sessions-list">
-            {recentSessions.map((session, idx) => (
-              <button
-                key={idx}
-                className="session-item"
-                onClick={() => onDayClick(session.date)}
-              >
-                <div className="session-header">
-                  <span className="session-name">{session.name}</span>
-                  <span className="session-date">{new Date(session.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                </div>
-                <div className="session-stats">
-                  {session.sets.length} sets · {calculateVolume(session.sets).toLocaleString('en-US', { maximumFractionDigits: 0 })} kg
-                </div>
-              </button>
-            ))}
+            {recentWorkouts.map((workout, idx) => {
+              const totalSets = workout.workout.reduce((sum, ex) => sum + ex.sets.length, 0);
+              const volume = calculateWorkoutVolume(workout);
+              return (
+                <button
+                  key={idx}
+                  className="session-item"
+                  onClick={() => onDayClick(workout.date)}
+                >
+                  <div className="session-header">
+                    <span className="session-name">{workout.workout.map(ex => ex.name).join(', ')}</span>
+                    <span className="session-date">{new Date(workout.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                  </div>
+                  <div className="session-stats">
+                    {totalSets} sets · {volume.toLocaleString('en-US', { maximumFractionDigits: 0 })} kg
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

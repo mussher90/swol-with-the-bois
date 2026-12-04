@@ -16,7 +16,7 @@ describe('GoogleSheetsAdapter', () => {
     vi.restoreAllMocks();
   });
 
-  describe('sync', () => {
+  describe('saveWorkout', () => {
     it('should use text/plain content-type to avoid CORS preflight', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
@@ -24,20 +24,17 @@ describe('GoogleSheetsAdapter', () => {
       });
       global.fetch = mockFetch;
 
-      // Add a pending change
-      await adapter.addSet({
+      await adapter.saveWorkout({
         person: 'Test',
         date: '2026-12-04',
-        sessionName: 'Test Session',
-        exercise: 'Bench Press',
-        kg: 80,
-        reps: 10,
+        workout: [
+          {
+            name: 'Bench Press',
+            sets: [{ kg: 80, reps: 10 }],
+          },
+        ],
       });
 
-      // Wait for background sync to complete
-      await new Promise(resolve => setTimeout(resolve, 100));
-
-      // Verify fetch was called with correct headers
       expect(mockFetch).toHaveBeenCalledWith(
         mockEndpoint,
         expect.objectContaining({
@@ -46,14 +43,14 @@ describe('GoogleSheetsAdapter', () => {
         })
       );
 
-      // Verify body is still JSON
       const callArgs = mockFetch.mock.calls[0];
       const body = callArgs[1].body;
       expect(() => JSON.parse(body)).not.toThrow();
       
       const parsedBody = JSON.parse(body);
-      expect(parsedBody).toHaveProperty('changes');
-      expect(Array.isArray(parsedBody.changes)).toBe(true);
+      expect(parsedBody).toHaveProperty('action', 'saveWorkout');
+      expect(parsedBody).toHaveProperty('workout');
+      expect(parsedBody.workout).toHaveProperty('key', 'Test|2026-12-04');
     });
 
     it('should not use application/json content-type', async () => {
@@ -63,230 +60,262 @@ describe('GoogleSheetsAdapter', () => {
       });
       global.fetch = mockFetch;
 
-      await adapter.addSet({
+      await adapter.saveWorkout({
         person: 'Test',
         date: '2026-12-04',
-        sessionName: 'Test Session',
-        exercise: 'Squat',
-        kg: 100,
-        reps: 5,
+        workout: [
+          {
+            name: 'Squat',
+            sets: [{ kg: 100, reps: 5 }],
+          },
+        ],
       });
-
-      await new Promise(resolve => setTimeout(resolve, 100));
 
       const callArgs = mockFetch.mock.calls[0];
       const headers = callArgs[1].headers;
       
-      // Should NOT be application/json (which triggers preflight)
       expect(headers['Content-Type']).not.toBe('application/json');
-      // Should be text/plain
       expect(headers['Content-Type']).toBe('text/plain;charset=utf-8');
     });
 
-    it('should preserve pending changes when sync fails', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('Network error'));
-      global.fetch = mockFetch;
-
-      await adapter.addSet({
-        person: 'Test',
-        date: '2026-12-04',
-        sessionName: 'Test Session',
-        exercise: 'Deadlift',
-        kg: 120,
-        reps: 3,
-      });
-
-      await new Promise(resolve => setTimeout(resolve, 100));
-
-      // Pending changes should still be queued
-      const pendingCount = await adapter.getPendingChanges();
-      expect(pendingCount).toBeGreaterThan(0);
-    });
-
-    it('should clear pending changes after successful sync', async () => {
+    it('should construct correct key from person and date', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({ success: true }),
       });
       global.fetch = mockFetch;
 
-      await adapter.addSet({
-        person: 'Test',
-        date: '2026-12-04',
-        sessionName: 'Test Session',
-        exercise: 'Press',
-        kg: 60,
-        reps: 8,
+      await adapter.saveWorkout({
+        person: 'Alex',
+        date: '2026-12-05',
+        workout: [
+          {
+            name: 'Deadlift',
+            sets: [{ kg: 120, reps: 3 }],
+          },
+        ],
       });
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      const callArgs = mockFetch.mock.calls[0];
+      const body = JSON.parse(callArgs[1].body);
+      
+      expect(body.workout.key).toBe('Alex|2026-12-05');
+      expect(body.workout.person).toBe('Alex');
+      expect(body.workout.date).toBe('2026-12-05');
+    });
 
-      const pendingCount = await adapter.getPendingChanges();
-      expect(pendingCount).toBe(0);
+    it('should include updatedAt timestamp', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+      global.fetch = mockFetch;
+
+      await adapter.saveWorkout({
+        person: 'Test',
+        date: '2026-12-04',
+        workout: [
+          {
+            name: 'Press',
+            sets: [{ kg: 60, reps: 8 }],
+          },
+        ],
+      });
+      
+      const callArgs = mockFetch.mock.calls[0];
+      const body = JSON.parse(callArgs[1].body);
+      
+      expect(body.workout.updatedAt).toBeDefined();
+      expect(typeof body.workout.updatedAt).toBe('string');
+      expect(() => new Date(body.workout.updatedAt)).not.toThrow();
+    });
+
+    it('should handle server errors', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: false,
+        statusText: 'Internal Server Error',
+      });
+      global.fetch = mockFetch;
+
+      await expect(adapter.saveWorkout({
+        person: 'Test',
+        date: '2026-12-04',
+        workout: [],
+      })).rejects.toThrow('Failed to save workout');
+    });
+  });
+
+  describe('deleteWorkout', () => {
+    it('should use text/plain content-type for delete', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true }),
+      });
+      global.fetch = mockFetch;
+
+      await adapter.deleteWorkout('Test', '2026-12-04');
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        mockEndpoint,
+        expect.objectContaining({
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        })
+      );
+
+      const callArgs = mockFetch.mock.calls[0];
+      const body = JSON.parse(callArgs[1].body);
+      
+      expect(body).toHaveProperty('action', 'deleteWorkout');
+      expect(body).toHaveProperty('key', 'Test|2026-12-04');
     });
   });
 
   describe('fetchFromSheet', () => {
-    it('should use GET request without special headers', async () => {
+    it('should use GET request for fetching all data', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ sets: [], challenges: [] }),
+        json: async () => ({ workouts: [], challenges: [] }),
       });
       global.fetch = mockFetch;
 
-      await adapter.getAllSets();
+      await adapter.getAllWorkouts();
 
       expect(mockFetch).toHaveBeenCalledWith(`${mockEndpoint}?action=getAll`);
       
-      // GET requests don't need special headers
       const callArgs = mockFetch.mock.calls[0];
-      expect(callArgs.length).toBe(1); // Only URL, no options
+      expect(callArgs.length).toBe(1);
     });
 
-    it('should deduplicate sets by id when fetching', async () => {
-      const duplicateSets = [
-        { id: 'set-1', person: 'Alex', date: '2026-12-04', sessionName: 'Test', exercise: 'Bench', kg: 80, reps: 10, createdAt: '2026-12-04T10:00:00Z', updatedAt: '2026-12-04T10:00:00Z' },
-        { id: 'set-1', person: 'Alex', date: '2026-12-04', sessionName: 'Test', exercise: 'Bench', kg: 80, reps: 10, createdAt: '2026-12-04T10:00:00Z', updatedAt: '2026-12-04T10:00:00Z' },
-        { id: 'set-2', person: 'Alex', date: '2026-12-04', sessionName: 'Test', exercise: 'Squat', kg: 100, reps: 5, createdAt: '2026-12-04T10:05:00Z', updatedAt: '2026-12-04T10:05:00Z' },
+    it('should deduplicate workouts by key when fetching', async () => {
+      const duplicateWorkouts = [
+        { 
+          key: 'Alex|2026-12-04',
+          person: 'Alex',
+          date: '2026-12-04',
+          workout: [{ name: 'Bench', sets: [{ kg: 80, reps: 10 }] }],
+          updatedAt: '2026-12-04T10:00:00Z'
+        },
+        { 
+          key: 'Alex|2026-12-04',
+          person: 'Alex',
+          date: '2026-12-04',
+          workout: [{ name: 'Bench', sets: [{ kg: 80, reps: 10 }] }],
+          updatedAt: '2026-12-04T10:00:00Z'
+        },
+        { 
+          key: 'Jordan|2026-12-05',
+          person: 'Jordan',
+          date: '2026-12-05',
+          workout: [{ name: 'Squat', sets: [{ kg: 100, reps: 5 }] }],
+          updatedAt: '2026-12-05T10:00:00Z'
+        },
       ];
 
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ sets: duplicateSets, challenges: [] }),
+        json: async () => ({ workouts: duplicateWorkouts, challenges: [] }),
       });
       global.fetch = mockFetch;
 
-      const sets = await adapter.getAllSets();
+      const workouts = await adapter.getAllWorkouts();
 
-      // Should only have 2 unique sets
-      expect(sets).toHaveLength(2);
-      expect(sets.find(s => s.id === 'set-1')).toBeDefined();
-      expect(sets.find(s => s.id === 'set-2')).toBeDefined();
+      expect(workouts).toHaveLength(2);
+      expect(workouts.find(w => w.key === 'Alex|2026-12-04')).toBeDefined();
+      expect(workouts.find(w => w.key === 'Jordan|2026-12-05')).toBeDefined();
     });
   });
 
-  describe('concurrent sync handling', () => {
-    it('should not send same changes twice during concurrent syncs', async () => {
-      const mockFetch = vi.fn().mockImplementation(() => 
-        new Promise(resolve => setTimeout(() => resolve({ ok: true }), 100))
-      );
+  describe('cache behavior', () => {
+    it('should cache fetched data for 30 seconds', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ workouts: [], challenges: [] }),
+      });
       global.fetch = mockFetch;
 
-      // Add first set
-      await adapter.addSet({
-        person: 'Test',
-        date: '2026-12-04',
-        sessionName: 'Test',
-        exercise: 'Bench',
-        kg: 80,
-        reps: 10,
-      });
+      await adapter.getAllWorkouts();
+      await adapter.getAllWorkouts();
+      await adapter.getAllWorkouts();
 
-      // Add second set while first sync is in progress
-      await new Promise(resolve => setTimeout(resolve, 50));
-      await adapter.addSet({
-        person: 'Test',
-        date: '2026-12-04',
-        sessionName: 'Test',
-        exercise: 'Squat',
-        kg: 100,
-        reps: 5,
-      });
-
-      // Wait for all syncs to complete
-      await new Promise(resolve => setTimeout(resolve, 300));
-
-      // Should have made 2 POST calls (one for first set, one re-run for second)
-      const postCalls = mockFetch.mock.calls.filter(call => call[1]?.method === 'POST');
-      expect(postCalls.length).toBeGreaterThanOrEqual(1);
-      expect(postCalls.length).toBeLessThanOrEqual(2);
-
-      // Verify each change was sent exactly once across all calls
-      const allSentChanges = postCalls.flatMap(call => {
-        const body = JSON.parse(call[1].body);
-        return body.changes;
-      });
-
-      const changeIds = allSentChanges.map((c: any) => c.id);
-      const uniqueIds = new Set(changeIds);
-      
-      // Each change should be sent exactly once
-      expect(changeIds.length).toBe(uniqueIds.size);
+      const fetchCalls = mockFetch.mock.calls.filter(call => call[0].includes('action=getAll'));
+      expect(fetchCalls).toHaveLength(1);
     });
 
-    it('should handle rapid successive adds without duplicating', async () => {
-      let callCount = 0;
-      const mockFetch = vi.fn().mockImplementation(() => {
-        callCount++;
-        return Promise.resolve({ ok: true });
-      });
+    it('should optimistically update cache on save', async () => {
+      const mockFetch = vi.fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ workouts: [], challenges: [] }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ success: true }),
+        });
+      
       global.fetch = mockFetch;
 
-      // Add 3 sets rapidly
-      await Promise.all([
-        adapter.addSet({ person: 'Test', date: '2026-12-04', sessionName: 'Test', exercise: 'Ex1', kg: 80, reps: 10 }),
-        adapter.addSet({ person: 'Test', date: '2026-12-04', sessionName: 'Test', exercise: 'Ex2', kg: 90, reps: 8 }),
-        adapter.addSet({ person: 'Test', date: '2026-12-04', sessionName: 'Test', exercise: 'Ex3', kg: 100, reps: 6 }),
-      ]);
-
-      await new Promise(resolve => setTimeout(resolve, 200));
-
-      // Count total changes sent
-      const postCalls = mockFetch.mock.calls.filter(call => call[1]?.method === 'POST');
-      const allChanges = postCalls.flatMap(call => {
-        const body = JSON.parse(call[1].body);
-        return body.changes;
+      await adapter.getAllWorkouts();
+      
+      await adapter.saveWorkout({
+        person: 'Test',
+        date: '2026-12-04',
+        workout: [{ name: 'Bench', sets: [{ kg: 80, reps: 10 }] }],
       });
 
-      // Should have sent exactly 3 changes total
-      expect(allChanges.length).toBe(3);
+      const workouts = await adapter.getAllWorkouts();
       
-      // All should have unique IDs
-      const ids = allChanges.map((c: any) => c.id);
-      expect(new Set(ids).size).toBe(3);
+      expect(workouts).toHaveLength(1);
+      expect(workouts[0].key).toBe('Test|2026-12-04');
     });
 
-    it('should retry sync if new changes arrive during sync', async () => {
-      let syncCount = 0;
-      const mockFetch = vi.fn().mockImplementation(() => {
-        syncCount++;
-        return new Promise(resolve => 
-          setTimeout(() => resolve({ ok: true }), 100)
-        );
+    it('should rollback cache on save failure', async () => {
+      const mockFetch = vi.fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ workouts: [], challenges: [] }),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          statusText: 'Server Error',
+        });
+      
+      global.fetch = mockFetch;
+
+      await adapter.getAllWorkouts();
+      
+      await expect(adapter.saveWorkout({
+        person: 'Test',
+        date: '2026-12-04',
+        workout: [],
+      })).rejects.toThrow();
+
+      const workouts = await adapter.getAllWorkouts();
+      expect(workouts).toHaveLength(0);
+    });
+  });
+
+  describe('challenges', () => {
+    it('should use text/plain for challenge operations', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true }),
       });
       global.fetch = mockFetch;
 
-      // Start first sync
-      await adapter.addSet({
-        person: 'Test',
-        date: '2026-12-04',
-        sessionName: 'Test',
-        exercise: 'Bench',
-        kg: 80,
-        reps: 10,
+      await adapter.addChallenge({
+        name: 'Test Challenge',
+        metric: 'totalVolume',
+        startDate: '2026-12-01',
+        endDate: '2026-12-31',
+        participants: ['Alex', 'Jordan'],
       });
 
-      // Add another change while sync is in flight
-      await new Promise(resolve => setTimeout(resolve, 50));
-      await adapter.addSet({
-        person: 'Test',
-        date: '2026-12-04',
-        sessionName: 'Test',
-        exercise: 'Squat',
-        kg: 100,
-        reps: 5,
-      });
-
-      // Wait for all syncs
-      await new Promise(resolve => setTimeout(resolve, 400));
-
-      // Should have made multiple sync attempts
-      const postCalls = mockFetch.mock.calls.filter(call => call[1]?.method === 'POST');
-      expect(postCalls.length).toBeGreaterThan(1);
-
-      // All pending changes should be cleared
-      const pending = await adapter.getPendingChanges();
-      expect(pending).toBe(0);
+      const callArgs = mockFetch.mock.calls[0];
+      expect(callArgs[1].headers['Content-Type']).toBe('text/plain;charset=utf-8');
+      
+      const body = JSON.parse(callArgs[1].body);
+      expect(body.action).toBe('addChallenge');
     });
   });
 });

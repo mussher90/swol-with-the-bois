@@ -1,105 +1,81 @@
-import type { WorkoutSet, Challenge, ChallengeScore } from '../types';
+import type { Workout, Challenge, ChallengeScore, ExerciseSet } from '../types';
 
-export function calculateVolume(sets: WorkoutSet[]): number {
+export function calculateVolume(sets: ExerciseSet[]): number {
   return sets.reduce((total, set) => total + (set.kg * set.reps), 0);
 }
 
-export function calculateSetCount(sets: WorkoutSet[]): number {
-  return sets.length;
-}
-
-export function groupSetsByDate(sets: WorkoutSet[]): Map<string, WorkoutSet[]> {
-  const grouped = new Map<string, WorkoutSet[]>();
-  for (const set of sets) {
-    const existing = grouped.get(set.date) || [];
-    existing.push(set);
-    grouped.set(set.date, existing);
+export function calculateWorkoutVolume(workout: Workout): number {
+  let total = 0;
+  for (const exercise of workout.workout) {
+    total += calculateVolume(exercise.sets);
   }
-  return grouped;
+  return total;
 }
 
-export function groupSetsBySession(sets: WorkoutSet[]): Map<string, WorkoutSet[]> {
-  const grouped = new Map<string, WorkoutSet[]>();
-  for (const set of sets) {
-    const key = `${set.date}-${set.sessionName}`;
-    const existing = grouped.get(key) || [];
-    existing.push(set);
-    grouped.set(key, existing);
+export function getExerciseBestWeight(workouts: Workout[], exerciseName: string): number {
+  let maxWeight = 0;
+  for (const workout of workouts) {
+    for (const exercise of workout.workout) {
+      if (exercise.name.toLowerCase() === exerciseName.toLowerCase()) {
+        for (const set of exercise.sets) {
+          if (set.kg > maxWeight) {
+            maxWeight = set.kg;
+          }
+        }
+      }
+    }
   }
-  return grouped;
-}
-
-export function groupSetsByExercise(sets: WorkoutSet[]): Map<string, WorkoutSet[]> {
-  const grouped = new Map<string, WorkoutSet[]>();
-  for (const set of sets) {
-    const existing = grouped.get(set.exercise) || [];
-    existing.push(set);
-    grouped.set(set.exercise, existing);
-  }
-  return grouped;
-}
-
-export function getExerciseBestWeight(sets: WorkoutSet[], exerciseName: string): number {
-  const exerciseSets = sets.filter(s => 
-    s.exercise.toLowerCase() === exerciseName.toLowerCase()
-  );
-  if (exerciseSets.length === 0) return 0;
-  return Math.max(...exerciseSets.map(s => s.kg));
+  return maxWeight;
 }
 
 export function calculateChallengeScores(
   challenge: Challenge,
-  allSets: WorkoutSet[]
+  allWorkouts: Workout[]
 ): ChallengeScore[] {
   const participants = challenge.participants;
   const startDate = new Date(challenge.startDate);
   const endDate = new Date(challenge.endDate);
 
-  const relevantSets = allSets.filter(set => {
-    const setDate = new Date(set.date);
-    return setDate >= startDate && setDate <= endDate;
+  const relevantWorkouts = allWorkouts.filter(workout => {
+    const workoutDate = new Date(workout.date);
+    return workoutDate >= startDate && workoutDate <= endDate;
   });
 
   const scores: ChallengeScore[] = participants.map(person => {
-    const personSets = relevantSets.filter(s => s.person === person);
+    const personWorkouts = relevantWorkouts.filter(w => w.person === person);
     let score = 0;
 
     switch (challenge.metric) {
       case 'totalVolume':
-        score = calculateVolume(personSets);
+        score = personWorkouts.reduce((sum, w) => sum + calculateWorkoutVolume(w), 0);
         break;
 
       case 'sessionCount':
-        const sessions = new Set(
-          personSets.map(s => `${s.date}-${s.sessionName}`)
-        );
-        score = sessions.size;
+        score = personWorkouts.length;
         break;
 
       case 'exerciseBestWeight':
         if (challenge.exerciseName) {
-          score = getExerciseBestWeight(personSets, challenge.exerciseName);
+          score = getExerciseBestWeight(personWorkouts, challenge.exerciseName);
         }
         break;
 
       case 'volumeGain':
-        // Calculate volume gain vs previous month
-        const challengeVolume = calculateVolume(personSets);
+        const challengeVolume = personWorkouts.reduce((sum, w) => sum + calculateWorkoutVolume(w), 0);
         
-        // Get previous month's date range
         const prevMonthEnd = new Date(startDate);
         prevMonthEnd.setDate(prevMonthEnd.getDate() - 1);
         const daysInRange = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
         const prevMonthStart = new Date(prevMonthEnd);
         prevMonthStart.setDate(prevMonthStart.getDate() - daysInRange + 1);
         
-        const prevMonthSets = allSets.filter(s => {
-          if (s.person !== person) return false;
-          const setDate = new Date(s.date);
-          return setDate >= prevMonthStart && setDate <= prevMonthEnd;
+        const prevMonthWorkouts = allWorkouts.filter(w => {
+          if (w.person !== person) return false;
+          const workoutDate = new Date(w.date);
+          return workoutDate >= prevMonthStart && workoutDate <= prevMonthEnd;
         });
         
-        const prevVolume = calculateVolume(prevMonthSets);
+        const prevVolume = prevMonthWorkouts.reduce((sum, w) => sum + calculateWorkoutVolume(w), 0);
         score = prevVolume > 0 
           ? Math.round(((challengeVolume - prevVolume) / prevVolume) * 100)
           : 0;
@@ -109,7 +85,6 @@ export function calculateChallengeScores(
     return { person, score, rank: 0 };
   });
 
-  // Assign ranks
   scores.sort((a, b) => b.score - a.score);
   let currentRank = 1;
   for (let i = 0; i < scores.length; i++) {

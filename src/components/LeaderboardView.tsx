@@ -20,13 +20,13 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ currentUser })
   const loadData = async () => {
     try {
       const storage = getStorage();
-      const [allChallenges, allSets] = await Promise.all([
+      const [allChallenges, allWorkouts] = await Promise.all([
         storage.getAllChallenges(),
-        storage.getAllSets(),
+        storage.getAllWorkouts(),
       ]);
 
       const challengesWithScores: ChallengeWithScores[] = allChallenges.map(challenge => {
-        const scores = calculateChallengeScores(challenge, allSets);
+        const scores = calculateChallengeScores(challenge, allWorkouts);
         return {
           ...challenge,
           scores,

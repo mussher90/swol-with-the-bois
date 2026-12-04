@@ -1,160 +1,85 @@
 import type { StorageAdapter } from './interface';
-import type { WorkoutSet, Challenge } from '../types';
+import type { Workout, Challenge } from '../types';
 
-const SAMPLE_SETS: WorkoutSet[] = [
+const SAMPLE_WORKOUTS: Workout[] = [
   {
-    id: 'set-1',
+    key: 'Alex|2026-12-02',
     person: 'Alex',
     date: '2026-12-02',
-    sessionName: 'Morning Grind',
-    exercise: 'Bench Press',
-    kg: 80,
-    reps: 8,
-    createdAt: '2026-12-02T10:00:00Z',
-    updatedAt: '2026-12-02T10:00:00Z',
+    workout: [
+      {
+        name: 'Bench Press',
+        sets: [
+          { kg: 80, reps: 8 },
+          { kg: 80, reps: 8 },
+          { kg: 80, reps: 7 },
+        ],
+      },
+    ],
+    updatedAt: '2026-12-02T10:15:00Z',
   },
   {
-    id: 'set-2',
-    person: 'Alex',
-    date: '2026-12-02',
-    sessionName: 'Morning Grind',
-    exercise: 'Bench Press',
-    kg: 80,
-    reps: 8,
-    createdAt: '2026-12-02T10:05:00Z',
-    updatedAt: '2026-12-02T10:05:00Z',
-  },
-  {
-    id: 'set-3',
-    person: 'Alex',
-    date: '2026-12-02',
-    sessionName: 'Morning Grind',
-    exercise: 'Bench Press',
-    kg: 80,
-    reps: 7,
-    createdAt: '2026-12-02T10:10:00Z',
-    updatedAt: '2026-12-02T10:10:00Z',
-  },
-  {
-    id: 'set-4',
+    key: 'Jordan|2026-12-01',
     person: 'Jordan',
     date: '2026-12-01',
-    sessionName: 'Evening Session',
-    exercise: 'Squat',
-    kg: 100,
-    reps: 10,
-    createdAt: '2026-12-01T18:00:00Z',
-    updatedAt: '2026-12-01T18:00:00Z',
+    workout: [
+      {
+        name: 'Squat',
+        sets: [
+          { kg: 100, reps: 10 },
+          { kg: 100, reps: 10 },
+          { kg: 100, reps: 9 },
+        ],
+      },
+    ],
+    updatedAt: '2026-12-01T18:15:00Z',
   },
   {
-    id: 'set-5',
-    person: 'Jordan',
-    date: '2026-12-01',
-    sessionName: 'Evening Session',
-    exercise: 'Squat',
-    kg: 100,
-    reps: 10,
-    createdAt: '2026-12-01T18:05:00Z',
-    updatedAt: '2026-12-01T18:05:00Z',
-  },
-  {
-    id: 'set-6',
-    person: 'Jordan',
-    date: '2026-12-01',
-    sessionName: 'Evening Session',
-    exercise: 'Squat',
-    kg: 100,
-    reps: 9,
-    createdAt: '2026-12-01T18:10:00Z',
-    updatedAt: '2026-12-01T18:10:00Z',
-  },
-  {
-    id: 'set-7',
+    key: 'Sam|2026-12-03',
     person: 'Sam',
     date: '2026-12-03',
-    sessionName: 'Deadlift Day',
-    exercise: 'Deadlift',
-    kg: 120,
-    reps: 5,
-    createdAt: '2026-12-03T12:00:00Z',
-    updatedAt: '2026-12-03T12:00:00Z',
+    workout: [
+      {
+        name: 'Deadlift',
+        sets: [
+          { kg: 120, reps: 5 },
+          { kg: 120, reps: 5 },
+        ],
+      },
+    ],
+    updatedAt: '2026-12-03T12:10:00Z',
   },
   {
-    id: 'set-8',
-    person: 'Sam',
-    date: '2026-12-03',
-    sessionName: 'Deadlift Day',
-    exercise: 'Deadlift',
-    kg: 120,
-    reps: 5,
-    createdAt: '2026-12-03T12:05:00Z',
-    updatedAt: '2026-12-03T12:05:00Z',
-  },
-  {
-    id: 'set-9',
+    key: 'Alex|2026-11-28',
     person: 'Alex',
     date: '2026-11-28',
-    sessionName: 'Back Attack',
-    exercise: 'Deadlift',
-    kg: 110,
-    reps: 6,
-    createdAt: '2026-11-28T16:00:00Z',
-    updatedAt: '2026-11-28T16:00:00Z',
+    workout: [
+      {
+        name: 'Deadlift',
+        sets: [
+          { kg: 110, reps: 6 },
+          { kg: 110, reps: 6 },
+          { kg: 110, reps: 5 },
+        ],
+      },
+    ],
+    updatedAt: '2026-11-28T16:15:00Z',
   },
   {
-    id: 'set-10',
-    person: 'Alex',
-    date: '2026-11-28',
-    sessionName: 'Back Attack',
-    exercise: 'Deadlift',
-    kg: 110,
-    reps: 6,
-    createdAt: '2026-11-28T16:05:00Z',
-    updatedAt: '2026-11-28T16:05:00Z',
-  },
-  {
-    id: 'set-11',
-    person: 'Alex',
-    date: '2026-11-28',
-    sessionName: 'Back Attack',
-    exercise: 'Deadlift',
-    kg: 110,
-    reps: 5,
-    createdAt: '2026-11-28T16:10:00Z',
-    updatedAt: '2026-11-28T16:10:00Z',
-  },
-  {
-    id: 'set-12',
+    key: 'Alex|2026-11-30',
     person: 'Alex',
     date: '2026-11-30',
-    sessionName: 'Chest Day',
-    exercise: 'Bench Press',
-    kg: 75,
-    reps: 10,
-    createdAt: '2026-11-30T10:00:00Z',
-    updatedAt: '2026-11-30T10:00:00Z',
-  },
-  {
-    id: 'set-13',
-    person: 'Alex',
-    date: '2026-11-30',
-    sessionName: 'Chest Day',
-    exercise: 'Bench Press',
-    kg: 75,
-    reps: 10,
-    createdAt: '2026-11-30T10:05:00Z',
-    updatedAt: '2026-11-30T10:05:00Z',
-  },
-  {
-    id: 'set-14',
-    person: 'Alex',
-    date: '2026-11-30',
-    sessionName: 'Chest Day',
-    exercise: 'Bench Press',
-    kg: 75,
-    reps: 9,
-    createdAt: '2026-11-30T10:10:00Z',
-    updatedAt: '2026-11-30T10:10:00Z',
+    workout: [
+      {
+        name: 'Bench Press',
+        sets: [
+          { kg: 75, reps: 10 },
+          { kg: 75, reps: 10 },
+          { kg: 75, reps: 9 },
+        ],
+      },
+    ],
+    updatedAt: '2026-11-30T10:15:00Z',
   },
 ];
 
@@ -181,7 +106,7 @@ const SAMPLE_CHALLENGES: Challenge[] = [
 ];
 
 export class LocalStorageAdapter implements StorageAdapter {
-  private setsKey = 'swol-sets';
+  private workoutsKey = 'swol-workouts';
   private challengesKey = 'swol-challenges';
 
   constructor() {
@@ -189,51 +114,46 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   private initializeStorage() {
-    if (!localStorage.getItem(this.setsKey)) {
-      localStorage.setItem(this.setsKey, JSON.stringify(SAMPLE_SETS));
+    if (!localStorage.getItem(this.workoutsKey)) {
+      localStorage.setItem(this.workoutsKey, JSON.stringify(SAMPLE_WORKOUTS));
     }
     if (!localStorage.getItem(this.challengesKey)) {
       localStorage.setItem(this.challengesKey, JSON.stringify(SAMPLE_CHALLENGES));
     }
   }
 
-  async getAllSets(): Promise<WorkoutSet[]> {
-    const data = localStorage.getItem(this.setsKey);
+  async getAllWorkouts(): Promise<Workout[]> {
+    const data = localStorage.getItem(this.workoutsKey);
     return data ? JSON.parse(data) : [];
   }
 
-  async addSet(set: Omit<WorkoutSet, 'id' | 'createdAt' | 'updatedAt'>): Promise<WorkoutSet> {
-    const sets = await this.getAllSets();
+  async saveWorkout(workout: Omit<Workout, 'key' | 'updatedAt'>): Promise<Workout> {
+    const workouts = await this.getAllWorkouts();
+    const key = `${workout.person}|${workout.date}`;
     const now = new Date().toISOString();
-    const newSet: WorkoutSet = {
-      ...set,
-      id: `set-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      createdAt: now,
+    
+    const newWorkout: Workout = {
+      ...workout,
+      key,
       updatedAt: now,
     };
-    sets.push(newSet);
-    localStorage.setItem(this.setsKey, JSON.stringify(sets));
-    return newSet;
+
+    const index = workouts.findIndex(w => w.key === key);
+    if (index !== -1) {
+      workouts[index] = newWorkout;
+    } else {
+      workouts.push(newWorkout);
+    }
+
+    localStorage.setItem(this.workoutsKey, JSON.stringify(workouts));
+    return newWorkout;
   }
 
-  async updateSet(id: string, updates: Partial<WorkoutSet>): Promise<WorkoutSet> {
-    const sets = await this.getAllSets();
-    const index = sets.findIndex(s => s.id === id);
-    if (index === -1) throw new Error('Set not found');
-    
-    sets[index] = {
-      ...sets[index],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-    localStorage.setItem(this.setsKey, JSON.stringify(sets));
-    return sets[index];
-  }
-
-  async deleteSet(id: string): Promise<void> {
-    const sets = await this.getAllSets();
-    const filtered = sets.filter(s => s.id !== id);
-    localStorage.setItem(this.setsKey, JSON.stringify(filtered));
+  async deleteWorkout(person: string, date: string): Promise<void> {
+    const workouts = await this.getAllWorkouts();
+    const key = `${person}|${date}`;
+    const filtered = workouts.filter(w => w.key !== key);
+    localStorage.setItem(this.workoutsKey, JSON.stringify(filtered));
   }
 
   async getAllChallenges(): Promise<Challenge[]> {
@@ -267,13 +187,5 @@ export class LocalStorageAdapter implements StorageAdapter {
     const challenges = await this.getAllChallenges();
     const filtered = challenges.filter(c => c.id !== id);
     localStorage.setItem(this.challengesKey, JSON.stringify(filtered));
-  }
-
-  async getPendingChanges(): Promise<number> {
-    return 0; // Local storage is always in sync
-  }
-
-  async sync(): Promise<void> {
-    // No-op for local storage
   }
 }

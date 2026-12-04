@@ -5,7 +5,7 @@ import {
   getChallengeStatus,
   getDaysLeft,
 } from '../utils/calculations';
-import type { Challenge, ChallengeWithScores, WorkoutSet } from '../types';
+import type { Challenge, ChallengeWithScores, Workout } from '../types';
 import './ChallengesView.css';
 
 interface ChallengesViewProps {
@@ -14,7 +14,7 @@ interface ChallengesViewProps {
 
 export const ChallengesView: React.FC<ChallengesViewProps> = ({ currentUser }) => {
   const [challenges, setChallenges] = useState<ChallengeWithScores[]>([]);
-  const [sets, setSets] = useState<WorkoutSet[]>([]);
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNewChallenge, setShowNewChallenge] = useState(false);
 
@@ -25,15 +25,15 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({ currentUser }) =
   const loadData = async () => {
     try {
       const storage = getStorage();
-      const [allChallenges, allSets] = await Promise.all([
+      const [allChallenges, allWorkouts] = await Promise.all([
         storage.getAllChallenges(),
-        storage.getAllSets(),
+        storage.getAllWorkouts(),
       ]);
 
-      setSets(allSets);
+      setWorkouts(allWorkouts);
 
       const challengesWithScores: ChallengeWithScores[] = allChallenges.map(challenge => {
-        const scores = calculateChallengeScores(challenge, allSets);
+        const scores = calculateChallengeScores(challenge, allWorkouts);
         const status = getChallengeStatus(challenge);
         const daysLeft = getDaysLeft(challenge);
 
@@ -182,7 +182,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({ currentUser }) =
         <NewChallengeModal
           onClose={() => setShowNewChallenge(false)}
           onSave={loadData}
-          participants={Array.from(new Set(sets.map(s => s.person)))}
+          participants={Array.from(new Set(workouts.map(w => w.person)))}
         />
       )}
     </div>

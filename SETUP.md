@@ -19,7 +19,7 @@ To share workout data with your friends, set up a Google Sheet as the backend:
 
 1. Go to [Google Sheets](https://sheets.google.com) and create a new spreadsheet
 2. Name it something like "Swol Bois Tracker"
-3. The Apps Script will automatically create the required tabs (`sets` and `challenges`) on first use
+3. The Apps Script will automatically create the required tabs (`workouts` and `challenges`) on first use
 
 ### Step 2: Deploy the Apps Script
 
@@ -48,7 +48,7 @@ To share workout data with your friends, set up a Google Sheet as the backend:
 
 ### Step 4: Share with Your Friends
 
-1. Share the **Google Sheet** with your friends (give them **Editor** access)
+1. Share the **app URL** with your friends
 2. Share the **Web app URL** with your friends
 3. Each friend should:
    - Open the app
@@ -58,21 +58,45 @@ To share workout data with your friends, set up a Google Sheet as the backend:
 
 That's it! Everyone can now track workouts and compete in challenges together.
 
+**Note:** You do NOT need to share the Google Sheet with your friends. The script runs as the owner (you) and is set to "Anyone" access, so only the app URL and script URL are needed.
+
 ## How It Works
 
-- Each person writes their own workout sets to the shared sheet
-- The app reads everyone's data to calculate challenge scores and show the leaderboard
-- Changes sync automatically in the background
-- Offline changes are queued and synced when you're back online
+- Each person writes their workouts to the shared sheet
+- One workout per person per day (key: `person|date`)
+- Each workout contains all exercises for that day as JSON
+- Changes are saved when you click "Save Workout"
+- Drafts are persisted locally so you never lose unsaved work
 
 ## Data Structure
 
 The Google Sheet has two tabs:
 
-### `sets` tab
-Columns: `id`, `person`, `date`, `sessionName`, `exercise`, `kg`, `reps`, `createdAt`, `updatedAt`
+### `workouts` tab
+Columns: `key`, `person`, `date`, `workout`, `updatedAt`
 
-Each row is one set of one exercise.
+Each row is one workout. The `workout` column contains JSON with all exercises and their sets for that day.
+
+Example workout JSON:
+```json
+[
+  {
+    "name": "Bench Press",
+    "sets": [
+      { "kg": 80, "reps": 8 },
+      { "kg": 80, "reps": 8 },
+      { "kg": 80, "reps": 7 }
+    ]
+  },
+  {
+    "name": "Squat",
+    "sets": [
+      { "kg": 100, "reps": 10 },
+      { "kg": 100, "reps": 10 }
+    ]
+  }
+]
+```
 
 ### `challenges` tab
 Columns: `id`, `name`, `metric`, `exerciseName`, `startDate`, `endDate`, `participants`, `createdAt`
@@ -83,12 +107,11 @@ Each row is one challenge.
 
 **"Failed to fetch from sheet"**
 - Make sure the Web app URL is correct
-- Check that the sheet is shared with your friends
 - Verify that the deployment is set to "Anyone" access
 
-**"Sync failed"**
-- Your offline changes are queued and will sync automatically when connection is restored
+**"Failed to save workout"**
 - Check the browser console (F12) for detailed error messages
+- Try redeploying the Apps Script
 
 **Changes not appearing for friends**
 - It can take up to 30 seconds for the app to refresh its cache
@@ -99,7 +122,7 @@ Each row is one challenge.
 - The Web app URL is public, but only people with the URL can access it
 - All data is stored in your shared Google Sheet
 - No data is sent to any third-party servers (except Google)
-- Each user's browser stores pending changes locally until synced
+- Drafts are stored locally in your browser until saved
 
 ## Switching Back to Local Mode
 

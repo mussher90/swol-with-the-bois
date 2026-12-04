@@ -1,38 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateVolume,
-  calculateSetCount,
+  calculateWorkoutVolume,
   calculateChallengeScores,
   getChallengeStatus,
   getDaysLeft,
 } from './calculations';
-import type { WorkoutSet, Challenge } from '../types';
+import type { Workout, Challenge, ExerciseSet } from '../types';
 
 describe('calculateVolume', () => {
-  it('should calculate total volume correctly', () => {
-    const sets: WorkoutSet[] = [
-      {
-        id: '1',
-        person: 'Alex',
-        date: '2026-12-01',
-        sessionName: 'Test',
-        exercise: 'Bench Press',
-        kg: 80,
-        reps: 10,
-        createdAt: '2026-12-01T10:00:00Z',
-        updatedAt: '2026-12-01T10:00:00Z',
-      },
-      {
-        id: '2',
-        person: 'Alex',
-        date: '2026-12-01',
-        sessionName: 'Test',
-        exercise: 'Squat',
-        kg: 100,
-        reps: 5,
-        createdAt: '2026-12-01T10:00:00Z',
-        updatedAt: '2026-12-01T10:00:00Z',
-      },
+  it('should calculate total volume for a set of exercise sets', () => {
+    const sets: ExerciseSet[] = [
+      { kg: 80, reps: 10 },
+      { kg: 100, reps: 5 },
     ];
 
     const volume = calculateVolume(sets);
@@ -44,70 +24,83 @@ describe('calculateVolume', () => {
   });
 });
 
-describe('calculateSetCount', () => {
-  it('should count sets correctly', () => {
-    const sets: WorkoutSet[] = [
-      {
-        id: '1',
-        person: 'Alex',
-        date: '2026-12-01',
-        sessionName: 'Test',
-        exercise: 'Bench Press',
-        kg: 80,
-        reps: 10,
-        createdAt: '2026-12-01T10:00:00Z',
-        updatedAt: '2026-12-01T10:00:00Z',
-      },
-      {
-        id: '2',
-        person: 'Alex',
-        date: '2026-12-01',
-        sessionName: 'Test',
-        exercise: 'Squat',
-        kg: 100,
-        reps: 5,
-        createdAt: '2026-12-01T10:00:00Z',
-        updatedAt: '2026-12-01T10:00:00Z',
-      },
-    ];
+describe('calculateWorkoutVolume', () => {
+  it('should calculate total volume for a workout', () => {
+    const workout: Workout = {
+      key: 'Alex|2026-12-01',
+      person: 'Alex',
+      date: '2026-12-01',
+      workout: [
+        {
+          name: 'Bench Press',
+          sets: [
+            { kg: 80, reps: 10 },
+            { kg: 80, reps: 10 },
+          ],
+        },
+        {
+          name: 'Squat',
+          sets: [
+            { kg: 100, reps: 5 },
+          ],
+        },
+      ],
+      updatedAt: '2026-12-01T10:00:00Z',
+    };
 
-    expect(calculateSetCount(sets)).toBe(2);
+    const volume = calculateWorkoutVolume(workout);
+    expect(volume).toBe(80 * 10 + 80 * 10 + 100 * 5); // 800 + 800 + 500 = 2100
+  });
+
+  it('should return 0 for workout with no exercises', () => {
+    const workout: Workout = {
+      key: 'Alex|2026-12-01',
+      person: 'Alex',
+      date: '2026-12-01',
+      workout: [],
+      updatedAt: '2026-12-01T10:00:00Z',
+    };
+
+    expect(calculateWorkoutVolume(workout)).toBe(0);
   });
 });
 
 describe('calculateChallengeScores', () => {
-  const baseSets: WorkoutSet[] = [
+  const baseWorkouts: Workout[] = [
     {
-      id: '1',
+      key: 'Alex|2026-12-05',
       person: 'Alex',
       date: '2026-12-05',
-      sessionName: 'Test',
-      exercise: 'Bench Press',
-      kg: 80,
-      reps: 10,
-      createdAt: '2026-12-05T10:00:00Z',
+      workout: [
+        {
+          name: 'Bench Press',
+          sets: [{ kg: 80, reps: 10 }],
+        },
+      ],
       updatedAt: '2026-12-05T10:00:00Z',
     },
     {
-      id: '2',
+      key: 'Jordan|2026-12-06',
       person: 'Jordan',
       date: '2026-12-06',
-      sessionName: 'Test',
-      exercise: 'Squat',
-      kg: 100,
-      reps: 5,
-      createdAt: '2026-12-06T10:00:00Z',
+      workout: [
+        {
+          name: 'Squat',
+          sets: [{ kg: 100, reps: 5 }],
+        },
+      ],
       updatedAt: '2026-12-06T10:00:00Z',
     },
     {
-      id: '3',
+      key: 'Alex|2026-12-07',
       person: 'Alex',
       date: '2026-12-07',
-      sessionName: 'Test 2',
-      exercise: 'Deadlift',
-      kg: 120,
-      reps: 3,
-      createdAt: '2026-12-07T10:00:00Z',
+      workout: [
+        {
+          name: 'Deadlift',
+          sets: [{ kg: 120, reps: 3 }],
+        },
+      ],
       updatedAt: '2026-12-07T10:00:00Z',
     },
   ];
@@ -123,7 +116,7 @@ describe('calculateChallengeScores', () => {
       createdAt: '2026-12-01T00:00:00Z',
     };
 
-    const scores = calculateChallengeScores(challenge, baseSets);
+    const scores = calculateChallengeScores(challenge, baseWorkouts);
     
     expect(scores).toHaveLength(2);
     
@@ -148,30 +141,31 @@ describe('calculateChallengeScores', () => {
       createdAt: '2026-12-01T00:00:00Z',
     };
 
-    const scores = calculateChallengeScores(challenge, baseSets);
+    const scores = calculateChallengeScores(challenge, baseWorkouts);
     
     const alexScore = scores.find(s => s.person === 'Alex');
     const jordanScore = scores.find(s => s.person === 'Jordan');
     
-    expect(alexScore?.score).toBe(2); // Two different sessions
-    expect(jordanScore?.score).toBe(1); // One session
+    expect(alexScore?.score).toBe(2); // Two workouts
+    expect(jordanScore?.score).toBe(1); // One workout
     
     expect(alexScore?.rank).toBe(1);
     expect(jordanScore?.rank).toBe(2);
   });
 
   it('should calculate exerciseBestWeight correctly', () => {
-    const setsWithMultipleWeights: WorkoutSet[] = [
-      ...baseSets,
+    const workoutsWithMultipleWeights: Workout[] = [
+      ...baseWorkouts,
       {
-        id: '4',
+        key: 'Jordan|2026-12-08',
         person: 'Jordan',
         date: '2026-12-08',
-        sessionName: 'Test',
-        exercise: 'Squat',
-        kg: 120,
-        reps: 5,
-        createdAt: '2026-12-08T10:00:00Z',
+        workout: [
+          {
+            name: 'Squat',
+            sets: [{ kg: 120, reps: 5 }],
+          },
+        ],
         updatedAt: '2026-12-08T10:00:00Z',
       },
     ];
@@ -187,7 +181,7 @@ describe('calculateChallengeScores', () => {
       createdAt: '2026-12-01T00:00:00Z',
     };
 
-    const scores = calculateChallengeScores(challenge, setsWithMultipleWeights);
+    const scores = calculateChallengeScores(challenge, workoutsWithMultipleWeights);
     
     const alexScore = scores.find(s => s.person === 'Alex');
     const jordanScore = scores.find(s => s.person === 'Jordan');
@@ -200,27 +194,29 @@ describe('calculateChallengeScores', () => {
   });
 
   it('should handle ties in ranking', () => {
-    const tiedSets: WorkoutSet[] = [
+    const tiedWorkouts: Workout[] = [
       {
-        id: '1',
+        key: 'Alex|2026-12-05',
         person: 'Alex',
         date: '2026-12-05',
-        sessionName: 'Test',
-        exercise: 'Bench Press',
-        kg: 80,
-        reps: 10,
-        createdAt: '2026-12-05T10:00:00Z',
+        workout: [
+          {
+            name: 'Bench Press',
+            sets: [{ kg: 80, reps: 10 }],
+          },
+        ],
         updatedAt: '2026-12-05T10:00:00Z',
       },
       {
-        id: '2',
+        key: 'Jordan|2026-12-06',
         person: 'Jordan',
         date: '2026-12-06',
-        sessionName: 'Test',
-        exercise: 'Squat',
-        kg: 80,
-        reps: 10,
-        createdAt: '2026-12-06T10:00:00Z',
+        workout: [
+          {
+            name: 'Squat',
+            sets: [{ kg: 80, reps: 10 }],
+          },
+        ],
         updatedAt: '2026-12-06T10:00:00Z',
       },
     ];
@@ -235,9 +231,8 @@ describe('calculateChallengeScores', () => {
       createdAt: '2026-12-01T00:00:00Z',
     };
 
-    const scores = calculateChallengeScores(challenge, tiedSets);
+    const scores = calculateChallengeScores(challenge, tiedWorkouts);
     
-    // Both should have the same score and rank 1
     expect(scores[0].score).toBe(800);
     expect(scores[1].score).toBe(800);
     expect(scores[0].rank).toBe(1);
@@ -343,6 +338,6 @@ describe('getDaysLeft', () => {
 
     const daysLeft = getDaysLeft(challenge);
     expect(daysLeft).toBeGreaterThan(0);
-    expect(daysLeft).toBeLessThanOrEqual(11); // Could be 10 or 11 depending on time
+    expect(daysLeft).toBeLessThanOrEqual(11);
   });
 });

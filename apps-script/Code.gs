@@ -1,12 +1,11 @@
 /**
  * Google Apps Script Web App for Gettin' Swol With The Bois
- * UPDATED: Added idempotent operations to prevent duplicates
  * 
  * This script provides a simple JSON API for reading and writing workout data
  * to a Google Sheet shared by all users.
  * 
  * Setup:
- * 1. Create a new Google Sheet with two tabs: 'sets' and 'challenges'
+ * 1. Create a new Google Sheet with two tabs: 'workouts' and 'challenges'
  * 2. Open Extensions > Apps Script
  * 3. Replace the default code with this file
  * 4. Deploy as Web App (Deploy > New deployment)
@@ -20,7 +19,7 @@ function doGet(e) {
     
     if (action === 'getAll') {
       return ContentService.createTextOutput(JSON.stringify({
-        sets: getAllSets(),
+        workouts: getAllWorkouts(),
         challenges: getAllChallenges(),
       })).setMimeType(ContentService.MimeType.JSON);
     }
@@ -38,34 +37,45 @@ function doGet(e) {
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
-    const changes = data.changes || [];
+    const action = data.action;
     
-    for (const change of changes) {
-      switch (change.type) {
-        case 'addSet':
-          upsertSet(change.data);
-          break;
-        case 'updateSet':
-          upsertSet(change.data);
-          break;
-        case 'deleteSet':
-          deleteSet(change.data.id);
-          break;
-        case 'addChallenge':
-          upsertChallenge(change.data);
-          break;
-        case 'updateChallenge':
-          upsertChallenge(change.data);
-          break;
-        case 'deleteChallenge':
-          deleteChallenge(change.data.id);
-          break;
-      }
+    if (action === 'saveWorkout') {
+      upsertWorkout(data.workout);
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    if (action === 'deleteWorkout') {
+      deleteWorkout(data.key);
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    if (action === 'addChallenge') {
+      upsertChallenge(data.challenge);
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    if (action === 'updateChallenge') {
+      upsertChallenge(data.challenge);
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    if (action === 'deleteChallenge') {
+      deleteChallenge(data.id);
+      return ContentService.createTextOutput(JSON.stringify({
+        success: true,
+      })).setMimeType(ContentService.MimeType.JSON);
     }
     
     return ContentService.createTextOutput(JSON.stringify({
-      success: true,
-      processedChanges: changes.length,
+      error: 'Unknown action',
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (error) {
     return ContentService.createTextOutput(JSON.stringify({
@@ -74,88 +84,73 @@ function doPost(e) {
   }
 }
 
-// SETS OPERATIONS
+// WORKOUTS OPERATIONS
 
-function getAllSets() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('sets');
+function getAllWorkouts() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('workouts');
   if (!sheet) {
     initializeSheetsStructure();
     return [];
   }
   
   const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return []; // Only header row
+  if (data.length <= 1) return [];
   
-  const sets = [];
+  const workouts = [];
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    if (row[0]) { // Check if id exists
-      sets.push({
-        id: row[0],
+    if (row[0]) {
+      workouts.push({
+        key: row[0],
         person: row[1],
         date: row[2],
-        sessionName: row[3],
-        exercise: row[4],
-        kg: parseFloat(row[5]) || 0,
-        reps: parseInt(row[6]) || 0,
-        createdAt: row[7],
-        updatedAt: row[8],
+        workout: JSON.parse(row[3] || '[]'),
+        updatedAt: row[4],
       });
     }
   }
   
-  return sets;
+  return workouts;
 }
 
-function upsertSet(set) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('sets');
+function upsertWorkout(workout) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('workouts');
   if (!sheet) {
     initializeSheetsStructure();
-    return upsertSet(set);
+    return upsertWorkout(workout);
   }
   
   const data = sheet.getDataRange().getValues();
   
-  // Check if set with this id already exists
   for (let i = 1; i < data.length; i++) {
-    if (data[i][0] === set.id) {
-      // Update existing row
-      sheet.getRange(i + 1, 1, 1, 9).setValues([[
-        set.id,
-        set.person,
-        set.date,
-        set.sessionName,
-        set.exercise,
-        set.kg,
-        set.reps,
-        set.createdAt,
-        set.updatedAt,
+    if (data[i][0] === workout.key) {
+      sheet.getRange(i + 1, 1, 1, 5).setValues([[
+        workout.key,
+        workout.person,
+        workout.date,
+        JSON.stringify(workout.workout),
+        workout.updatedAt,
       ]]);
       return;
     }
   }
   
-  // Insert new row if not found
   sheet.appendRow([
-    set.id,
-    set.person,
-    set.date,
-    set.sessionName,
-    set.exercise,
-    set.kg,
-    set.reps,
-    set.createdAt,
-    set.updatedAt,
+    workout.key,
+    workout.person,
+    workout.date,
+    JSON.stringify(workout.workout),
+    workout.updatedAt,
   ]);
 }
 
-function deleteSet(id) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('sets');
+function deleteWorkout(key) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('workouts');
   if (!sheet) return;
   
   const data = sheet.getDataRange().getValues();
   for (let i = 1; i < data.length; i++) {
-    if (data[i][0] === id) {
+    if (data[i][0] === key) {
       sheet.deleteRow(i + 1);
       return;
     }
@@ -203,10 +198,8 @@ function upsertChallenge(challenge) {
   
   const data = sheet.getDataRange().getValues();
   
-  // Check if challenge with this id already exists
   for (let i = 1; i < data.length; i++) {
     if (data[i][0] === challenge.id) {
-      // Update existing row
       sheet.getRange(i + 1, 1, 1, 8).setValues([[
         challenge.id,
         challenge.name,
@@ -221,7 +214,6 @@ function upsertChallenge(challenge) {
     }
   }
   
-  // Insert new row if not found
   sheet.appendRow([
     challenge.id,
     challenge.name,
@@ -252,11 +244,11 @@ function deleteChallenge(id) {
 function initializeSheetsStructure() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   
-  let setsSheet = ss.getSheetByName('sets');
-  if (!setsSheet) {
-    setsSheet = ss.insertSheet('sets');
-    setsSheet.appendRow(['id', 'person', 'date', 'sessionName', 'exercise', 'kg', 'reps', 'createdAt', 'updatedAt']);
-    setsSheet.getRange(1, 1, 1, 9).setFontWeight('bold');
+  let workoutsSheet = ss.getSheetByName('workouts');
+  if (!workoutsSheet) {
+    workoutsSheet = ss.insertSheet('workouts');
+    workoutsSheet.appendRow(['key', 'person', 'date', 'workout', 'updatedAt']);
+    workoutsSheet.getRange(1, 1, 1, 5).setFontWeight('bold');
   }
   
   let challengesSheet = ss.getSheetByName('challenges');

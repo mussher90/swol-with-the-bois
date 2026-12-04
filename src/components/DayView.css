@@ -490,6 +490,80 @@
   }
 }
 
+.save-workout-container {
+  position: fixed;
+  bottom: 76px;
+  left: 0;
+  right: 0;
+  padding: 1rem;
+  background: linear-gradient(to top, var(--bg-primary) 50%, transparent);
+  z-index: 10;
+}
+
+.save-workout-btn {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  display: block;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: all 0.2s;
+  min-height: 44px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.save-workout-btn.unsaved {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  box-shadow: 0 0 20px var(--accent-cyan-glow);
+}
+
+.save-workout-btn.unsaved:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+}
+
+.save-workout-btn.saving {
+  background: rgba(0, 217, 255, 0.5);
+  color: var(--bg-primary);
+  cursor: wait;
+}
+
+.save-workout-btn.saved {
+  background: rgba(76, 217, 100, 0.2);
+  color: rgb(76, 217, 100);
+  border: 1px solid rgb(76, 217, 100);
+}
+
+.save-workout-btn.error {
+  background: rgba(255, 68, 68, 0.2);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.save-workout-btn.error:hover {
+  background: rgba(255, 68, 68, 0.3);
+}
+
+.save-error {
+  text-align: center;
+  color: var(--danger);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .save-workout-container {
+    padding: 0.75rem;
+  }
+
+  .save-workout-btn {
+    font-size: 0.95rem;
+  }
+}
+
 @media (max-width: 360px) {
   .day-view {
     padding: 0.5rem;
@@ -516,5 +590,14 @@
   .exercise-actions button {
     font-size: 0.8rem;
     padding: 0.4rem 0.75rem;
+  }
+
+  .save-workout-container {
+    padding: 0.5rem;
+  }
+
+  .save-workout-btn {
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
   }
 }
