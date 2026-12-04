@@ -1,43 +1,30 @@
-export interface WorkoutSet {
-  id: string;
-  person: string;
-  date: string; // YYYY-MM-DD
-  sessionName: string;
-  exercise: string;
+export interface ExerciseSet {
   kg: number;
   reps: number;
-  createdAt: string; // ISO timestamp
-  updatedAt: string; // ISO timestamp
+}
+
+export interface WorkoutExercise {
+  name: string;
+  sets: ExerciseSet[];
+}
+
+export interface Workout {
+  key: string; // person|date
+  person: string;
+  date: string; // YYYY-MM-DD
+  workout: WorkoutExercise[];
+  updatedAt: string;
 }
 
 export interface Challenge {
   id: string;
   name: string;
   metric: 'totalVolume' | 'volumeGain' | 'sessionCount' | 'exerciseBestWeight';
-  exerciseName?: string; // for exerciseBestWeight metric
-  startDate: string; // YYYY-MM-DD
-  endDate: string; // YYYY-MM-DD
+  exerciseName?: string;
+  startDate: string;
+  endDate: string;
   participants: string[];
   createdAt: string;
-}
-
-export interface WorkoutSession {
-  date: string;
-  name: string;
-  sets: WorkoutSet[];
-}
-
-export interface DayData {
-  date: string;
-  sessions: WorkoutSession[];
-  totalSets: number;
-  totalVolume: number;
-}
-
-export interface MonthStats {
-  totalSets: number;
-  totalVolume: number;
-  sessionCount: number;
 }
 
 export interface ChallengeScore {
@@ -54,5 +41,5 @@ export interface ChallengeWithScores extends Challenge {
 
 export interface ExerciseHistory {
   date: string;
-  sets: Array<{ kg: number; reps: number }>;
+  sets: ExerciseSet[];
 }
