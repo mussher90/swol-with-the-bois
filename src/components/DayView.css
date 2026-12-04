@@ -1,0 +1,491 @@
+.day-view {
+  padding: 1rem;
+  max-width: 600px;
+  margin: 0 auto;
+  padding-bottom: 5rem;
+}
+
+.day-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.back-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  transition: all 0.2s;
+}
+
+.back-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent-cyan);
+}
+
+.day-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.repeat-btn {
+  width: 100%;
+  padding: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  color: var(--accent-cyan);
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  min-height: 44px;
+  transition: all 0.2s;
+}
+
+.repeat-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(0, 217, 255, 0.05);
+}
+
+.session-name-input {
+  margin-bottom: 1.5rem;
+}
+
+.session-name-input label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.session-name-input input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.session-name-input input::placeholder {
+  color: var(--text-muted);
+}
+
+.exercises-section {
+  margin-bottom: 1.5rem;
+}
+
+.exercise-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.exercise-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  text-align: left;
+  color: var(--text-primary);
+  transition: background 0.2s;
+  min-height: 44px;
+}
+
+.exercise-header:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.exercise-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.exercise-name {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.exercise-summary {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.chevron {
+  transition: transform 0.2s;
+  color: var(--text-secondary);
+}
+
+.chevron.expanded {
+  transform: rotate(180deg);
+}
+
+.exercise-content {
+  padding: 0 1rem 1rem;
+  border-top: 1px solid rgba(139, 146, 168, 0.2);
+}
+
+.last-time-hint {
+  background: rgba(0, 217, 255, 0.05);
+  border: 1px solid rgba(0, 217, 255, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.use-btn {
+  padding: 0.5rem 1rem;
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  min-height: 36px;
+  min-width: 44px;
+}
+
+.use-btn:hover {
+  filter: brightness(1.1);
+}
+
+.sets-list {
+  margin-bottom: 1rem;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.set-number {
+  width: 24px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.set-inputs {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.set-inputs input {
+  flex: 1;
+  padding: 0.5rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  text-align: center;
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.x-separator {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.delete-set-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--danger);
+  border-radius: 6px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.delete-set-btn:hover {
+  background: rgba(255, 68, 68, 0.1);
+}
+
+.exercise-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.exercise-actions button {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  min-height: 44px;
+}
+
+.add-set-btn,
+.copy-last-btn {
+  background: rgba(0, 217, 255, 0.1);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 217, 255, 0.3);
+}
+
+.add-set-btn:hover,
+.copy-last-btn:hover {
+  background: rgba(0, 217, 255, 0.2);
+}
+
+.delete-exercise-btn {
+  background: rgba(255, 68, 68, 0.1);
+  color: var(--danger);
+  border: 1px solid rgba(255, 68, 68, 0.3);
+  margin-left: auto;
+}
+
+.delete-exercise-btn:hover {
+  background: rgba(255, 68, 68, 0.2);
+}
+
+.add-exercise-btn {
+  width: 100%;
+  padding: 1rem;
+  background: var(--bg-card);
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  color: var(--accent-cyan);
+  font-weight: 600;
+  font-size: 1rem;
+  transition: all 0.2s;
+  min-height: 44px;
+}
+
+.add-exercise-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(0, 217, 255, 0.05);
+}
+
+.session-totals {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.total-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.total-item:last-child {
+  margin-bottom: 0;
+}
+
+.total-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.total-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.day-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.save-btn,
+.delete-workout-btn {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: all 0.2s;
+  min-height: 44px;
+}
+
+.save-btn {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  box-shadow: 0 0 20px var(--accent-cyan-glow);
+}
+
+.save-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+}
+
+.delete-workout-btn {
+  background: rgba(255, 68, 68, 0.1);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.delete-workout-btn:hover {
+  background: rgba(255, 68, 68, 0.2);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 500px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-content h3 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  color: var(--text-primary);
+}
+
+.exercise-search {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.exercise-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.exercise-option {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text-primary);
+  transition: all 0.2s;
+  min-height: 44px;
+}
+
+.exercise-option:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(0, 217, 255, 0.05);
+}
+
+.exercise-option.custom {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.modal-close-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.confirm-modal p {
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.confirm-btn.delete {
+  background: var(--danger);
+  color: white;
+}
+
+.confirm-btn.delete:hover {
+  filter: brightness(1.1);
+}
+
+.confirm-btn.cancel {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.confirm-btn.cancel:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 480px) {
+  .day-view {
+    padding: 0.75rem;
+  }
+
+  .day-title {
+    font-size: 1.25rem;
+  }
+
+  .exercise-name {
+    font-size: 0.95rem;
+  }
+
+  .set-inputs input {
+    font-size: 0.9rem;
+  }
+}

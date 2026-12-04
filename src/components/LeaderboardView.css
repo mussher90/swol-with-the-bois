@@ -1,0 +1,255 @@
+.leaderboard-view {
+  padding: 1rem;
+  max-width: 600px;
+  margin: 0 auto;
+  padding-bottom: 5rem;
+}
+
+.leaderboard-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+}
+
+.challenge-selector {
+  margin-bottom: 1.5rem;
+}
+
+.challenge-selector select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.challenge-details {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-label {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.detail-value {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  padding: 1.5rem 0;
+}
+
+.podium-place {
+  flex: 1;
+  max-width: 120px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+}
+
+.podium-place.place-1 {
+  order: 2;
+  min-height: 180px;
+  border-color: var(--accent-cyan);
+  background: rgba(0, 217, 255, 0.05);
+  box-shadow: 0 0 20px var(--accent-cyan-glow);
+}
+
+.podium-place.place-2 {
+  order: 1;
+  min-height: 150px;
+}
+
+.podium-place.place-3 {
+  order: 3;
+  min-height: 130px;
+}
+
+.podium-place.current-user {
+  border-width: 2px;
+  font-weight: 700;
+}
+
+.podium-rank {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.podium-place.place-1 .podium-rank {
+  color: var(--accent-cyan);
+}
+
+.lightning-icon.gold {
+  width: 32px;
+  height: 32px;
+  fill: var(--accent-cyan);
+  filter: drop-shadow(0 0 8px var(--accent-cyan-glow));
+}
+
+.rank-number {
+  font-size: 1rem;
+}
+
+.podium-person {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+.podium-score {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-align: center;
+}
+
+.rankings-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.ranking-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(139, 146, 168, 0.2);
+  transition: background 0.2s;
+}
+
+.ranking-row:last-child {
+  border-bottom: none;
+}
+
+.ranking-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ranking-row.current-user {
+  background: rgba(0, 217, 255, 0.05);
+  border-top: 1px solid var(--accent-cyan);
+  border-bottom: 1px solid var(--accent-cyan);
+  font-weight: 700;
+}
+
+.ranking-position {
+  min-width: 36px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.ranking-row.current-user .ranking-position {
+  color: var(--accent-cyan);
+}
+
+.ranking-person {
+  flex: 1;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.you-badge {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.ranking-score {
+  font-weight: 700;
+  color: var(--accent-cyan);
+  min-width: 80px;
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .leaderboard-view {
+    padding: 0.75rem;
+  }
+
+  .leaderboard-title {
+    font-size: 1.25rem;
+  }
+
+  .podium {
+    gap: 0.5rem;
+  }
+
+  .podium-place {
+    max-width: 100px;
+    padding: 0.75rem 0.25rem;
+  }
+
+  .podium-place.place-1 {
+    min-height: 160px;
+  }
+
+  .podium-place.place-2 {
+    min-height: 130px;
+  }
+
+  .podium-place.place-3 {
+    min-height: 110px;
+  }
+
+  .lightning-icon.gold {
+    width: 28px;
+    height: 28px;
+  }
+
+  .podium-person {
+    font-size: 0.8rem;
+  }
+
+  .podium-score {
+    font-size: 1rem;
+  }
+
+  .ranking-row {
+    padding: 0.75rem;
+  }
+}
