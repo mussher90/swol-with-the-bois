@@ -154,7 +154,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser, onDayCl
             <div className="stat-label">Sets</div>
           </div>
           <div className="stat-item">
-            <div className="stat-value">{(monthStats.totalVolume / 1000).toFixed(1)}t</div>
+            <div className="stat-value">{monthStats.totalVolume.toLocaleString('en-US', { maximumFractionDigits: 0 })} kg</div>
             <div className="stat-label">Volume</div>
           </div>
         </div>
@@ -175,7 +175,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser, onDayCl
                   <span className="session-date">{new Date(session.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                 </div>
                 <div className="session-stats">
-                  {session.sets.length} sets · {(calculateVolume(session.sets) / 1000).toFixed(1)}t
+                  {session.sets.length} sets · {calculateVolume(session.sets).toLocaleString('en-US', { maximumFractionDigits: 0 })} kg
                 </div>
               </button>
             ))}

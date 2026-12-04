@@ -316,7 +316,7 @@ export const DayView: React.FC<DayViewProps> = ({ date, currentUser, onBack }) =
                 <div className="exercise-info">
                   <span className="exercise-name">{exercise.name}</span>
                   <span className="exercise-summary">
-                    {exercise.sets.length} sets · {(exercise.sets.reduce((s, set) => s + (set.kg * set.reps), 0) / 1000).toFixed(1)}t
+                    {exercise.sets.length} sets · {exercise.sets.reduce((s, set) => s + (set.kg * set.reps), 0).toLocaleString('en-US', { maximumFractionDigits: 0 })} kg
                   </span>
                 </div>
                 <svg
@@ -413,7 +413,7 @@ export const DayView: React.FC<DayViewProps> = ({ date, currentUser, onBack }) =
           </div>
           <div className="total-item">
             <span className="total-label">Total Volume:</span>
-            <span className="total-value">{(totalVolume / 1000).toFixed(1)}t</span>
+            <span className="total-value">{totalVolume.toLocaleString('en-US', { maximumFractionDigits: 0 })} kg</span>
           </div>
         </div>
       )}

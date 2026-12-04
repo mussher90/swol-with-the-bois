@@ -116,11 +116,24 @@
   color: var(--accent-cyan);
 }
 
+.podium-place.place-1 .podium-rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .lightning-icon.gold {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   fill: var(--accent-cyan);
   filter: drop-shadow(0 0 8px var(--accent-cyan-glow));
+}
+
+.rank-text {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
 }
 
 .rank-number {

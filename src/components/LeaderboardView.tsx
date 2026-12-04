@@ -139,9 +139,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ currentUser })
                   >
                     <div className="podium-rank">
                       {index === 0 && (
-                        <svg className="lightning-icon gold" viewBox="0 0 24 24" aria-label="1st place">
-                          <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
-                        </svg>
+                        <>
+                          <svg className="lightning-icon gold" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
+                          </svg>
+                          <span className="rank-text">1st</span>
+                        </>
                       )}
                       {index === 1 && <span className="rank-number">2nd</span>}
                       {index === 2 && <span className="rank-number">3rd</span>}
@@ -156,9 +159,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ currentUser })
                 ))}
               </div>
 
-              {selectedChallenge.scores.length > 3 && (
-                <div className="rankings-list" role="list" aria-label="Complete rankings">
-                  {selectedChallenge.scores.map((score) => (
+              <div className="rankings-list" role="list" aria-label="Complete rankings">
+                {selectedChallenge.scores.map((score) => (
                     <div
                       key={score.person}
                       className={`ranking-row ${score.person === currentUser ? 'current-user' : ''}`}
@@ -177,9 +179,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ currentUser })
                         {formatScore(score.score, selectedChallenge.metric)}
                       </span>
                     </div>
-                  ))}
-                </div>
-              )}
+                ))}
+              </div>
             </>
           )}
         </>

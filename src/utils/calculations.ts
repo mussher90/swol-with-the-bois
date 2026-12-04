@@ -143,10 +143,7 @@ export function getDaysLeft(challenge: Challenge): number | undefined {
 }
 
 export function formatVolume(kg: number): string {
-  if (kg >= 1000) {
-    return `${(kg / 1000).toFixed(1)}t`;
-  }
-  return `${kg.toFixed(0)} kg`;
+  return `${kg.toLocaleString('en-US', { maximumFractionDigits: 0 })} kg`;
 }
 
 export function formatDate(dateStr: string): string {
